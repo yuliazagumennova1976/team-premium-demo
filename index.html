@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<!-- saved from url=(0012)about:srcdoc -->
+<html lang="en" style="--tg-viewport-height: 100vh; --tg-viewport-stable-height: 100vh;"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+				
+				<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<style>
+					body {
+						background-color: white; /* Ensure the iframe has a white background */
+					}
+				</style>
+				<script>
+					var Z_CDN_WHITELIST = [
+						'cdn.jsdelivr.net',
+						'cdnjs.cloudflare.com',
+						'cdn.tailwindcss.com',
+						'unpkg.com',
+						'fonts.googleapis.com',
+						'd3js.org',
+						'cdn.babylonjs.com',
+						'html2canvas.hertzen.com',
+						'code.jquery.com',
+						'cdn.datatables.net',
+						'kit.fontawesome.com',
+						'code.createjs.com',
+						'cdn.plot.ly',
+						'fonts.gstatic.com',
+						'www.rgraph.net',
+						'api.mapbox.com',
+						'polyfill.io',
+						'cdn.quilljs.com',
+						'picsum.photos',
+						'esm.sh'
+					];
+
+					function z_isUrlInWhitelist(url) {
+						if (!url || typeof url !== 'string') {
+							return false;
+						}
+						try {
+							const urlObj = new URL(url);
+							const hostname = urlObj.hostname;
+							return Z_CDN_WHITELIST.some(domain => hostname === domain);
+						} catch (e) {
+							return false;
+						}
+					}
+
+						function z_proxyCdnUrl(url) {
+						if (!url || !url.startsWith('http')) {
+							return url;
+						}
+							if (!z_isUrlInWhitelist(url)) {
+							return url;
+						}
+						if (!url.startsWith('https://artifacts-cdn.chatglm.site/')) {
+							return 'https://artifacts-cdn.chatglm.site/' + url;
+						}
+						return url;
+					}
+					
+					// 增强版外部链接拦截 - 适合放在模板字符串中
+					document.addEventListener('click', function (ev) {
+						try {
+							const anchor = ev.target?.closest?.('a[href]') || null;
+							if (!anchor) return;
+
+							let href = anchor.getAttribute('href')?.trim() || '';
+							if (!href) return;
+
+							if (href.startsWith('javascript:')) return;
+
+							// 新需求：href="#" 的链接完全阻止跳转和任何行为
+							if (href === '#') {
+								ev.preventDefault();
+								return;
+							}
+
+							// 处理其他内部锚点（如 #about、#contact 等）
+							if (href.startsWith('#')) {
+								const rawId = href.slice(1);
+								if (!rawId) return;
+
+								const id = decodeURIComponent(rawId);
+								const target = 
+									document.getElementById(id) ||
+									document.querySelector('a[name="' + id.replace(/"/g, '\"') + '"]') ||
+									document.querySelector('[name="' + id.replace(/"/g, '\"') + '"]');
+
+								if (target && target.scrollIntoView) {
+									ev.preventDefault();
+									try {
+										history.pushState(null, '', href);
+									} catch (e) {}
+									target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+								}
+								return;
+							}
+
+							// 处理外部链接
+							let url;
+							try {
+								url = new URL(href, window.location.href);
+							} catch (e) {
+								return;
+							}
+
+							if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+							const isExternal = url.hostname !== window.location.hostname;
+
+							if (isExternal || anchor.getAttribute('target') === '_blank') {
+								ev.preventDefault();
+								window.open(url.toString(), '_blank', 'noopener,noreferrer');
+							}
+
+						} catch (e) {
+							// 出错时不阻止默认行为
+						}
+					}, true);
+
+					// 1. 暴力清除函数：从 DOM 层面抹除 onclick 属性
+					var Z_removeInlineOnclick = function () {
+						// 专门锁定 href="#" 且带有 onclick 的 a 标签
+						const targetedLinks = document.querySelectorAll('a[href="#"][onclick]');
+						for (let i = 0; i < targetedLinks.length; i++) {
+							targetedLinks[i].removeAttribute('onclick');
+							targetedLinks[i].onclick = null; // 确保 JS 层的赋值也被清理
+						}
+					};
+					// 3. 动态监测：防止页面通过异步加载重新生成带 onclick 的元素
+					var z_observer = new MutationObserver(function () {
+						Z_removeInlineOnclick();
+					});
+
+					z_observer.observe(document.documentElement, {
+						childList: true,
+						subtree: true,
+						attributes: true,
+						attributeFilter: ['onclick']
+					});
+
+					// 4. 初始化执行一次
+					Z_removeInlineOnclick();
+
+					const Z_rawCreateElement = document.createElement;
+
+					document.createElement = function (tagName, ...args) {
+						const el = Z_rawCreateElement.call(this, tagName, ...args);
+
+						if (tagName.toLowerCase() === 'script') {
+							const rawSetAttribute = el.setAttribute;
+							const rawGetAttribute = el.getAttribute;
+							let srcValue = '';
+							
+							el.setAttribute = function (name, value) {
+								if (name === 'src' && typeof value === 'string') {
+									value = z_proxyCdnUrl(value);
+									srcValue = value;
+								}
+								return rawSetAttribute.call(this, name, value);
+							};
+
+							Object.defineProperty(el, 'src', {
+								get: function() {
+									return srcValue || rawGetAttribute.call(this, 'src') || '';
+								},
+								set: function(value) {
+									if (typeof value === 'string') {
+										srcValue = z_proxyCdnUrl(value);
+										rawSetAttribute.call(this, 'src', srcValue);
+									} else {
+										srcValue = value;
+									}
+								},
+								configurable: true,
+								enumerable: true
+							});
+						}
+
+						if (tagName.toLowerCase() === 'link') {
+							const rawSetAttribute = el.setAttribute;
+							const rawGetAttribute = el.getAttribute;
+							let hrefValue = '';
+							
+							el.setAttribute = function (name, value) {
+								if (name === 'href' && typeof value === 'string') {
+									value = z_proxyCdnUrl(value);
+									hrefValue = value;
+								}
+								return rawSetAttribute.call(this, name, value);
+							};
+
+							Object.defineProperty(el, 'href', {
+								get: function() {
+									return hrefValue || rawGetAttribute.call(this, 'href') || '';
+								},
+								set: function(value) {
+									if (typeof value === 'string') {
+										hrefValue = z_proxyCdnUrl(value);
+										rawSetAttribute.call(this, 'href', hrefValue);
+									} else {
+										hrefValue = value;
+									}
+								},
+								configurable: true,
+								enumerable: true
+							});
+						}
+
+						return el;
+					};
+
+					const Z_OriginalXMLHttpRequest = window.XMLHttpRequest;
+					window.XMLHttpRequest = function (...args) {
+						const xhr = new Z_OriginalXMLHttpRequest(...args);
+						const rawOpen = xhr.open;
+
+						xhr.open = function (method, url, ...rest) {
+							if (typeof url === 'string') {
+								const methodUpper = (method || '').toUpperCase();
+								if (methodUpper === 'GET' && z_isUrlInWhitelist(url)) {
+									url = z_proxyCdnUrl(url);
+								}
+							}
+							return rawOpen.call(this, method, url, ...rest);
+						};
+
+						return xhr;
+					};
+
+					window.XMLHttpRequest.prototype = Z_OriginalXMLHttpRequest.prototype;
+					Object.setPrototypeOf(window.XMLHttpRequest, Z_OriginalXMLHttpRequest);
+
+					const z_originalFetch = window.fetch;
+					window.fetch = async function (...args) {
+						if (args.length > 0) {
+							let url = '';
+							let method = 'GET';
+							
+							if (typeof args[0] === 'string') {
+								url = args[0];
+								if (args[1] && args[1].method) {
+									method = args[1].method.toUpperCase();
+								}
+								if (method === 'GET' && z_isUrlInWhitelist(url)) {
+									args[0] = z_proxyCdnUrl(url);
+								}
+							} else if (args[0] instanceof Request) {
+								const originalUrl = args[0].url;
+								method = (args[0].method || 'GET').toUpperCase();
+								if (method === 'GET' && z_isUrlInWhitelist(originalUrl)) {
+									const proxiedUrl = z_proxyCdnUrl(originalUrl);
+									if (proxiedUrl !== originalUrl) {
+										args[0] = new Request(proxiedUrl, args[0]);
+									}
+								}
+							}
+						}
+						return z_originalFetch.apply(this, args);
+					};
+				</script>
+			<style></style></head>
+			<body>
+				
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Нумерологический портрет команды · Юлия Загумённова</title>
+<link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 32 32&#39;&gt;&lt;rect x=&#39;9&#39; y=&#39;9&#39; width=&#39;14&#39; height=&#39;14&#39; transform=&#39;rotate(45 16 16)&#39; fill=&#39;%23D4AF37&#39;/&gt;&lt;/svg&gt;">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://artifacts-cdn.chatglm.site/https://fonts.googleapis.com">
+<link rel="preconnect" href="https://artifacts-cdn.chatglm.site/https://fonts.gstatic.com" crossorigin="">
+<link href="https://artifacts-cdn.chatglm.site/https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A1929; --bg2:#0D2033; --bg3:#0A1B2C;
+    --line:rgba(212,175,55,.16); --lines:rgba(212,175,55,.09);
+    --gold:#D4AF37; --gold2:#E8C96A;
+    --ink:#E9EEF4; --mut:#8CA0B3; --fnt:#5E7387; --dng:#E07862;
+    --serif:'Cormorant',Georgia,serif; --sans:'Manrope',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--sans);min-height:100vh;overflow-x:hidden}
+  ::selection{background:rgba(212,175,55,.3)}
+  button{font-family:var(--sans)}
+  a{color:var(--gold)}
+
+  .ornament{position:absolute;top:-170px;left:50%;transform:translateX(-50%);width:660px;height:660px;pointer-events:none;opacity:.5}
+  .ornament .spin{transform-origin:330px 330px;animation:spin 140s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .brand{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;padding:15px 18px 13px;
+    border-bottom:1px solid var(--lines);font-size:10.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--mut);position:relative;z-index:2;text-align:center}
+  .brand b{color:var(--ink);font-weight:800}
+  .brand .sep{color:var(--gold)}
+
+  .wrap{max-width:780px;margin:0 auto;padding:0 20px 64px;position:relative;z-index:1}
+
+  .hero{text-align:center;padding:52px 0 30px}
+  .eyebrow{display:inline-block;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:16px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(36px,8.5vw,56px);line-height:1.06}
+  h1 em{font-style:italic;color:var(--gold2)}
+  .lead{max-width:520px;margin:16px auto 0;color:var(--mut);font-size:14.5px}
+
+  .rule{display:flex;align-items:center;gap:14px;margin:26px auto}
+  .rule::before,.rule::after{content:'';flex:1;height:1px;background:var(--lines)}
+  .rule i{width:7px;height:7px;border:1px solid var(--gold);transform:rotate(45deg);flex:none}
+
+  .panel{background:var(--bg2);border:1px solid var(--line);padding:20px;margin-top:22px}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:6px}
+  .panel-title{font-family:var(--serif);font-weight:600;font-size:24px}
+  .panel-count{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--fnt);font-weight:700}
+  .panel-count b{color:var(--gold)}
+
+  .add-form{display:flex;gap:9px;flex-wrap:wrap}
+  .field-input{background:var(--bg3);border:1px solid var(--line);color:var(--ink);
+    font:500 14px var(--sans);padding:12px 13px;outline:none;border-radius:0;transition:border-color .2s}
+  .field-input::placeholder{color:var(--fnt)}
+  .field-input:focus{border-color:var(--gold)}
+  .f-name{flex:1 1 200px}
+  .f-day{flex:0 1 70px;text-align:center}
+  .f-month{flex:0 1 84px;text-align:center}
+  .f-year{flex:0 1 104px;text-align:center}
+
+  .btn{font:700 11.5px var(--sans);text-transform:uppercase;letter-spacing:.14em;padding:12px 20px;cursor:pointer;
+    border-radius:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:background .2s,color .2s,border-color .2s;white-space:nowrap;text-decoration:none}
+  .btn:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+  .btn-primary{background:var(--gold);color:#081320;border:1px solid var(--gold)}
+  .btn-primary:hover{background:var(--gold2);border-color:var(--gold2)}
+  .btn-ghost{background:transparent;color:var(--gold);border:1px solid rgba(212,175,55,.42)}
+  .btn-ghost:hover{border-color:var(--gold);background:rgba(212,175,55,.06)}
+  .btn-text{background:none;border:none;color:var(--mut);padding:12px 8px}
+  .btn-text:hover{color:var(--ink)}
+  .btn svg{width:13px;height:13px;flex:none}
+
+  .fine-print{margin-top:12px;font-size:11.5px;color:var(--fnt);line-height:1.5}
+
+  .member-row{display:flex;align-items:flex-start;gap:14px;padding:12px 2px;border-bottom:1px solid var(--lines)}
+  .member-row:last-child{border-bottom:none}
+  .member-row .num{font-family:var(--serif);font-weight:600;font-size:22px;color:var(--gold);width:24px;text-align:center;flex:none;line-height:1.2;padding-top:2px}
+  .member-row .info{flex:1;min-width:0}
+  .member-row .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .member-row .dt{color:var(--gold2);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+  .mtags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .mtag{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--mut);
+    border:1px solid var(--lines);padding:3px 8px;white-space:nowrap}
+  .mtag i{width:6px;height:6px;transform:rotate(45deg);flex:none}
+  .mtag.lead{color:var(--gold2);border-color:rgba(212,175,55,.45)}
+  .member-row .rm{background:none;border:none;color:var(--fnt);cursor:pointer;padding:6px;line-height:0;flex:none}
+  .member-row .rm:hover{color:var(--dng)}
+  .member-row .rm svg{width:13px;height:13px}
+  .empty{padding:16px 2px;color:var(--fnt);font-size:13.5px;font-style:italic}
+
+  .actions{display:flex;gap:11px;margin-top:20px;flex-wrap:wrap}
+
+  .result{margin-top:52px;animation:fadeUp .6s both}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .r-head{text-align:center;margin-bottom:24px}
+  h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,6vw,36px)}
+  .r-hint{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--fnt);font-weight:700}
+  .r-hint svg{width:12px;height:12px}
+
+  .conf-badge{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 14px;
+    border:1px solid rgba(224,120,98,.35);font-size:12px;font-weight:700;color:#E8B3A6}
+  .conf-badge svg{width:13px;height:13px;flex:none}
+  .conf-badge.ok{border-color:rgba(78,155,110,.4);color:#9BCDB0}
+
+  .ticked{position:relative;border:1px solid var(--line);background:var(--bg2);padding:6px 18px 2px;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  .tick{position:absolute;width:14px;height:14px}
+  .tick.tl{top:-1px;left:-1px;border-top:1px solid var(--gold);border-left:1px solid var(--gold)}
+  .tick.tr{top:-1px;right:-1px;border-top:1px solid var(--gold);border-right:1px solid var(--gold)}
+  .tick.bl{bottom:-1px;left:-1px;border-bottom:1px solid var(--gold);border-left:1px solid var(--gold)}
+  .tick.br{bottom:-1px;right:-1px;border-bottom:1px solid var(--gold);border-right:1px solid var(--gold)}
+
+  table.portrait{width:100%;border-collapse:collapse}
+  .portrait > thead th{font:700 10px var(--sans);text-transform:uppercase;letter-spacing:.16em;color:var(--mut);
+    padding:14px 10px 10px;border-bottom:1px solid rgba(212,175,55,.38);text-align:left;vertical-align:bottom}
+  .portrait > tbody > tr > td{padding:15px 10px;border-bottom:1px solid var(--lines);vertical-align:top}
+  tr.mrow{cursor:pointer;animation:fadeUp .5s both;animation-delay:calc(var(--i)*55ms)}
+  @media(hover:hover){ tr.mrow:hover{background:rgba(212,175,55,.045)} }
+  tr.mrow.open{background:rgba(212,175,55,.05)}
+  .cell-role{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .row-idx{display:block;font-size:10px;letter-spacing:.2em;color:var(--fnt);font-weight:700;margin-bottom:3px}
+  .role-name{font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:7px}
+  .cflag{width:6px;height:6px;background:var(--dng);transform:rotate(45deg);flex:none;display:inline-block}
+  .role-date{color:var(--gold2);font-size:12px;margin-top:3px;font-weight:600;font-variant-numeric:tabular-nums}
+  .chev{width:16px;height:16px;color:var(--fnt);flex:none;transition:transform .3s;margin-top:3px}
+  tr.mrow.open .chev{transform:rotate(180deg);color:var(--gold)}
+  .cell-typo,.cell-chakra{display:flex;gap:11px;align-items:flex-start}
+  .typo-num{font-family:var(--serif);font-weight:700;font-size:32px;line-height:.9;color:var(--gold);min-width:20px}
+  .typo-name,.ch-name{font-weight:700;font-size:14px}
+  .ch-name .chpct{color:var(--gold2)}
+  .cell-sub{font-size:11.5px;color:var(--fnt);margin-top:2px}
+  .ch-dot{width:9px;height:9px;transform:rotate(45deg);flex:none;margin-top:5px}
+  .cell-task{font-size:13.5px;color:#C7D3DE;padding-top:3px}
+
+  tr.drow{display:none}
+  tr.drow.open{display:table-row}
+  .portrait tr.drow > td{padding:14px 12px 24px;background:rgba(10,25,41,.55);border-bottom:1px solid var(--line)}
+  .d-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:10px}
+  .d-calc{font-size:12.5px;color:var(--mut);margin-bottom:7px;font-variant-numeric:tabular-nums}
+  .d-calc b{color:var(--gold2);font-weight:700}
+
+  .biz{margin-top:12px;border-top:1px solid var(--lines);padding-top:10px}
+  .biz p{font-size:12.5px;color:var(--mut);margin:5px 0;line-height:1.5}
+  .biz-k{color:var(--gold);font-weight:800;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;margin-right:6px}
+  .leadline{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:12.5px;color:#C7D3DE;line-height:1.5;
+    border-top:1px solid var(--lines);padding-top:10px}
+  .leadline .cd{width:8px;height:8px;transform:rotate(45deg);flex:none;margin-top:5px}
+
+  .d-conf{margin:16px 8px 0;padding:10px 12px;border:1px solid rgba(224,120,98,.3);font-size:12.5px;color:#E8B3A6;
+    display:flex;gap:9px;align-items:flex-start}
+  .d-conf svg{width:14px;height:14px;flex:none;margin-top:2px}
+
+  .sub-head{text-align:center;margin:36px 0 8px}
+  h3{font-family:var(--serif);font-weight:600;font-size:26px}
+  .sub-lead{max-width:540px;margin:10px auto 0;font-size:13.5px;color:var(--mut)}
+
+  .cf-count{text-align:center;color:var(--mut);font-size:13px;margin:14px 0 6px}
+  .cf-count b{color:var(--dng);font-size:15px}
+  .cf-row{display:flex;gap:15px;padding:17px 4px;border-bottom:1px solid var(--lines);align-items:flex-start}
+  .cf-ico{color:var(--dng);flex:none;margin-top:2px}
+  .cf-ico svg{width:17px;height:17px}
+  .cf-body{flex:1;min-width:0}
+  .cf-pair{font-size:12px;color:var(--fnt);font-weight:700;letter-spacing:.04em;margin-bottom:2px}
+  .cf-title{font-family:var(--serif);font-weight:600;font-size:19px;color:var(--ink)}
+  .cf-text{font-size:13px;color:var(--mut);margin-top:5px}
+  .cf-badge{font-family:var(--serif);font-weight:700;font-size:20px;color:var(--dng);flex:none;white-space:nowrap;margin-top:2px}
+  .cf-verdict{padding:16px 4px 0;font-size:13px;color:var(--mut);text-align:center}
+  .cf-verdict a{font-weight:700;text-decoration:none;border-bottom:1px solid rgba(212,175,55,.4)}
+  .cf-verdict a:hover{color:var(--gold2)}
+  .compat-ok{display:flex;gap:13px;padding:18px 4px;font-size:13.5px;color:var(--mut);align-items:flex-start;max-width:640px;margin:0 auto}
+  .compat-ok svg{width:18px;height:18px;color:#4E9B6E;flex:none;margin-top:2px}
+  .compat-ok b{color:var(--ink)}
+
+  .cta-box{text-align:center;padding:34px 20px 26px;border:1px solid var(--line);background:var(--bg2);margin-top:34px}
+  .cta-pre{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:16px}
+  .cta-btn{font-size:13px;padding:16px 34px}
+  .cta-note{margin-top:14px;font-size:12.5px;color:var(--mut)}
+  .disclaimer{margin-top:16px;font-size:11px;color:var(--fnt);max-width:460px;margin-left:auto;margin-right:auto}
+  .copyright{margin-top:26px;text-align:center;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--fnt)}
+  .copyright b{color:var(--mut)}
+
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:#12283D;border:1px solid rgba(212,175,55,.38);
+    color:var(--ink);font:600 13px var(--sans);padding:12px 20px;opacity:0;pointer-events:none;transition:.3s;z-index:50;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100vw - 40px);text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:700px){
+    .portrait > thead{display:none}
+    .portrait > tbody > tr{display:block;width:100%}
+    .portrait > tbody > tr > td{display:block;width:100%;border:none;padding:5px 0}
+    .portrait > tbody > tr > td[data-label]::before{content:attr(data-label);display:block;font:700 9.5px var(--sans);
+      letter-spacing:.18em;text-transform:uppercase;color:var(--fnt);margin-bottom:4px}
+    tr.mrow{padding:15px 2px 9px}
+    tr.drow.open{display:block}
+    .ticked{padding:4px 14px 0}
+    .cf-badge{display:none}
+    .panel{padding:16px}
+    .actions .btn{flex:1 1 auto}
+  }
+</style>
+
+
+
+<svg class="ornament" viewBox="0 0 660 660" aria-hidden="true">
+  <g fill="none" stroke="#D4AF37">
+    <circle cx="330" cy="330" r="150" stroke-opacity=".05"></circle>
+    <circle cx="330" cy="330" r="210" stroke-opacity=".04"></circle>
+    <circle cx="330" cy="330" r="262" stroke-opacity=".035"></circle>
+    <g class="spin">
+      <circle cx="330" cy="330" r="180" stroke-opacity=".16" stroke-dasharray="1 7"></circle>
+      <circle cx="330" cy="330" r="285" stroke-opacity=".1" stroke-dasharray="1 9"></circle>
+    </g>
+  </g>
+</svg>
+
+<header class="brand">
+  <b>Юлия Загумённова</b><span class="sep">|</span><span>AI &amp; Finance</span><span class="sep">|</span><span>CFO-решения</span>
+</header>
+
+<div class="wrap">
+
+  <section class="hero">
+    <span class="eyebrow">Демо-версия · для CEO и собственников</span>
+    <h1>Нумерологический<br><em>портрет команды</em></h1>
+    <p class="lead">Быстрый срез по команде: типология, ведущая чакра, задача на 2026 год и предупреждение о напряжённых парах.</p>
+  </section>
+
+  <div class="rule"><i></i></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <span class="panel-title">Состав</span>
+      <span class="panel-count"><b id="memCount">0</b> / 5 участников</span>
+    </div>
+    <form class="add-form" id="addForm" novalidate="">
+      <input class="field-input f-name" id="fName" type="text" maxlength="40" placeholder="Имя и роль — например: Марина, CFO" autocomplete="off">
+      <input class="field-input f-day" id="fDay" type="text" inputmode="numeric" maxlength="2" placeholder="ДД" autocomplete="off" aria-label="День рождения">
+      <input class="field-input f-month" id="fMonth" type="text" inputmode="numeric" maxlength="2" placeholder="ММ" autocomplete="off" aria-label="Месяц рождения">
+      <input class="field-input f-year" id="fYear" type="text" inputmode="numeric" maxlength="4" placeholder="ГГГГ" autocomplete="off" aria-label="Год рождения">
+      <button class="btn btn-primary" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        Добавить
+      </button>
+    </form>
+    <p class="fine-print">Дату вводите по частям — курсор сам переходит из дня в месяц и год. Можно вставить целиком: скопируйте «07.11.1978» и вставьте в любое поле даты. Демо рассчитывает до 5 участников. Данные не покидают устройство.</p>
+    <div class="members-list" id="membersList"><div class="empty">Пока никого. Добавьте участников вручную или заполните примером.</div></div>
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="buildBtn" type="button">Сформировать портрет</button>
+    <button class="btn btn-ghost" id="demoBtn" type="button">Заполнить примером</button>
+    <button class="btn btn-text" id="clearBtn" type="button" hidden="">Очистить</button>
+  </div>
+
+  <section class="result" id="result" hidden="">
+    <div class="r-head">
+      <span class="eyebrow">Сводка</span>
+      <h2>Портрет команды</h2>
+      <span class="r-hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+        Строка раскрывается: типология, задача 2026, сила и зона внимания
+      </span>
+      <div id="confBadge" class="conf-badge" hidden=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"></path><path d="M12 9.5v5" stroke-linecap="round"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"></circle></svg><span>Проверено 6 пар (каждый с каждым) — 2 напряжённые. Разбор ниже</span></div>
+    </div>
+
+    <div class="ticked">
+      <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+      <table class="portrait">
+        <thead>
+          <tr><th>Роль</th><th>Типология</th><th>Ведущая чакра</th><th>Задача 2026</th></tr>
+        </thead>
+        <tbody id="tbody"><tr class="mrow" data-i="0" style="--i:0"><td data-label="Роль"><div class="cell-role"><div><span class="row-idx">01</span><span class="role-name">CFO</span><div class="role-date">04.03.1987</div></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></div></td><td data-label="Типология"><div class="cell-typo"><span class="typo-num">5</span><div><div class="typo-name">Исследователь</div><div class="cell-sub">новое и продажи</div></div></div></td><td data-label="Ведущая чакра"><div class="cell-chakra"><span class="ch-dot" style="background:#4E9B6E"></span><div><div class="ch-name">Анахата · <span class="chpct">99%</span></div><div class="cell-sub">доверие: команда, лояльность, атмосфера</div></div></div></td><td data-label="Задача 2026"><div class="cell-task">Масштабировать выручку и влияние</div></td></tr><tr class="drow" data-i="0"><td colspan="4"><div class="d-label">Досье · CFO</div><p class="d-calc">Число судьбы: 0+4+0+3+1+9+8+7 = 32 → <b>3+2 = 5</b></p><p class="d-calc">Задача 2026: 0+4+0+3+2+0+2+6 = 17 → <b>1+7 = 8</b></p><div class="biz"><p><span class="biz-k">Сила</span>талант продаж, новые рынки, завершает чужие проекты</p><p><span class="biz-k">Зона внимания</span>не сидит на месте — нужны вызов и свобода в рамках целей</p></div><div class="leadline"><i class="cd" style="background:#4E9B6E"></i><span>Ведущая Анахата — болеет за людей: удерживает команду, но может «спасать» в ущерб задаче.</span></div></td></tr><tr class="mrow" data-i="1" style="--i:1"><td data-label="Роль"><div class="cell-role"><div><span class="row-idx">02</span><span class="role-name">CTO<i class="cflag" title="Есть напряжённая пара"></i></span><div class="role-date">07.11.1978</div></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></div></td><td data-label="Типология"><div class="cell-typo"><span class="typo-num">7</span><div><div class="typo-name">Аналитик</div><div class="cell-sub">данные и глубина</div></div></div></td><td data-label="Ведущая чакра"><div class="cell-chakra"><span class="ch-dot" style="background:#D4AF37"></span><div><div class="ch-name">Манипура · <span class="chpct">75%</span></div><div class="cell-sub">воля: результат, деньги, статус</div></div></div></td><td data-label="Задача 2026"><div class="cell-task">Запустить проект, который ждёт разрешения</div></td></tr><tr class="drow" data-i="1"><td colspan="4"><div class="d-label">Досье · CTO</div><p class="d-calc">Число судьбы: 0+7+1+1+1+9+7+8 = 34 → <b>3+4 = 7</b></p><p class="d-calc">Задача 2026: 0+7+1+1+2+0+2+6 = 19 → 1+9 = 10 → <b>1+0 = 1</b></p><div class="biz"><p><span class="biz-k">Сила</span>проверяет решения цифрами, видит риски до бюджета</p><p><span class="biz-k">Зона внимания</span>паралич анализа — обязателен дедлайн на решение</p></div><div class="leadline"><i class="cd" style="background:#D4AF37"></i><span>Ведущая Манипура — чакра политиков и бизнесменов: амбиции, статус, мотивация ростом.</span></div><div class="d-conf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"></path><path d="M12 9.5v5" stroke-linecap="round"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"></circle></svg><span>Напряжённые пары: с CEO — 2×7 («Отношения против аргументов»); с COO — 2×7 («Отношения против аргументов»)</span></div></td></tr><tr class="mrow" data-i="2" style="--i:2"><td data-label="Роль"><div class="cell-role"><div><span class="row-idx">03</span><span class="role-name">CEO<i class="cflag" title="Есть напряжённая пара"></i></span><div class="role-date">05.01.1976</div></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></div></td><td data-label="Типология"><div class="cell-typo"><span class="typo-num">2</span><div><div class="typo-name">Дипломат</div><div class="cell-sub">переговоры и связи</div></div></div></td><td data-label="Ведущая чакра"><div class="cell-chakra"><span class="ch-dot" style="background:#CE7B3A"></span><div><div class="ch-name">Свадхистана · <span class="chpct">72%</span></div><div class="cell-sub">связи: клиенты, отношения, харизма</div></div></div></td><td data-label="Задача 2026"><div class="cell-task">Глубокая аналитика, методология, обучение</div></td></tr><tr class="drow" data-i="2"><td colspan="4"><div class="d-label">Досье · CEO</div><p class="d-calc">Число судьбы: 0+5+0+1+1+9+7+6 = 29 → 2+9 = 11 → <b>1+1 = 2</b></p><p class="d-calc">Задача 2026: 0+5+0+1+2+0+2+6 = 16 → <b>1+6 = 7</b></p><div class="biz"><p><span class="biz-k">Сила</span>строит отношения, сглаживает конфликты, держит клиентов</p><p><span class="biz-k">Зона внимания</span>согласие любой ценой — решения могут зависать</p></div><div class="leadline"><i class="cd" style="background:#CE7B3A"></i><span>Ведущая Свадхистана — магнетизм и энергия на связь: клиенты и ресурсы приходят через отношения.</span></div><div class="d-conf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"></path><path d="M12 9.5v5" stroke-linecap="round"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"></circle></svg><span>Напряжённые пары: с CTO — 2×7 («Отношения против аргументов»)</span></div></td></tr><tr class="mrow" data-i="3" style="--i:3"><td data-label="Роль"><div class="cell-role"><div><span class="row-idx">04</span><span class="role-name">COO<i class="cflag" title="Есть напряжённая пара"></i></span><div class="role-date">25.04.1971</div></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></div></td><td data-label="Типология"><div class="cell-typo"><span class="typo-num">2</span><div><div class="typo-name">Дипломат</div><div class="cell-sub">переговоры и связи</div></div></div></td><td data-label="Ведущая чакра"><div class="cell-chakra"><span class="ch-dot" style="background:#C34A42"></span><div><div class="ch-name">Муладхара · <span class="chpct">90%</span></div><div class="cell-sub">опора: исполнение, ресурсы, дисциплина</div></div></div></td><td data-label="Задача 2026"><div class="cell-task">Упаковать экспертизу в продукт и публичность</div></td></tr><tr class="drow" data-i="3"><td colspan="4"><div class="d-label">Досье · COO</div><p class="d-calc">Число судьбы: 2+5+0+4+1+9+7+1 = 29 → 2+9 = 11 → <b>1+1 = 2</b></p><p class="d-calc">Задача 2026: 2+5+0+4+2+0+2+6 = 21 → <b>2+1 = 3</b></p><div class="biz"><p><span class="biz-k">Сила</span>строит отношения, сглаживает конфликты, держит клиентов</p><p><span class="biz-k">Зона внимания</span>согласие любой ценой — решения могут зависать</p></div><div class="leadline"><i class="cd" style="background:#C34A42"></i><span>Ведущая Муладхара — «дорогу осилит идущий»: действует, пока другие обсуждают. В стрессе скажет: «давайте что-то делать».</span></div><div class="d-conf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"></path><path d="M12 9.5v5" stroke-linecap="round"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"></circle></svg><span>Напряжённые пары: с CTO — 2×7 («Отношения против аргументов»)</span></div></td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="rule"><i></i></div>
+
+    <div class="sub-head">
+      <span class="eyebrow">Совместимость</span>
+      <h3>Намёк на совместимость</h3>
+      <p class="sub-lead">Каждый участник сверяется с каждым. Напряжённые пары типологий — не приговор, а карта внимания на 2026 год.</p>
+    </div>
+    <div id="compat"><div class="cf-count">Каждый с каждым: проверено 6 пар · напряжённых — <b>2</b></div><div class="cf-row"><span class="cf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"></path><path d="M12 9.5v5" stroke-linecap="round"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"></circle></svg></span><div class="cf-body"><div class="cf-pair">CTO × CEO</div><div class="cf-title">Отношения против аргументов</div><p class="cf-text">Двойка решает через контакт и доверие, семёрка — через логику. Главный риск — взаимное обесценивание на встречах.</p></div><span class="cf-badge">7 × 2</span></div><div class="cf-row"><span class="cf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"></path><path d="M12 9.5v5" stroke-linecap="round"></path><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"></circle></svg></span><div class="cf-body"><div class="cf-pair">CTO × COO</div><div class="cf-title">Отношения против аргументов</div><p class="cf-text">Двойка решает через контакт и доверие, семёрка — через логику. Главный риск — взаимное обесценивание на встречах.</p></div><span class="cf-badge">7 × 2</span></div><div class="cf-verdict">Это не приговор, а карта внимания на 2026 год. Что делать с каждой парой — <a href="https://t.me/YZagumennova" target="_blank" rel="noopener">разбираем в полном разборе</a>.</div></div>
+  </section>
+
+  <section class="cta-box">
+    <div class="cta-pre">Полный разбор — в личном сообщении</div>
+    <a class="btn btn-primary cta-btn" id="ctaBtn" href="https://t.me/YZagumennova" target="_blank" rel="noopener">
+      Заказать полный разбор
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"></path></svg>
+    </a>
+    <p class="cta-note">Демо: до 5 участников, ведущая чакра и краткие формулировки · Полный разбор — вся команда, парная матрица совместимости, полный чакральный профиль, периоды 2026 года, персональные рекомендации по каждому типажу</p>
+    <p class="disclaimer">Демо-версия. Нумерология — язык метафор, а не точная наука: кадровые решения принимайте по данным и разговору.</p>
+  </section>
+
+  <p class="copyright"><b>Юлия Загумённова</b> · AI &amp; Finance · t.me/julia_finance_ai</p>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* любые ошибки скрипта показываю тостом, а не белым экраном */
+window.addEventListener('error', function(e){
+  if (e && e.message){
+    var t = document.getElementById('toast');
+    if (t){ t.textContent = 'Ошибка: ' + e.message; t.classList.add('show'); }
+  }
+});
+
+/* ═══════════ РАСЧЁТНОЕ ЯДРО (не для показа — только результат) ═══════════ */
+
+/* Таблица 1. Маркеры года рождения, 1900–2026 */
+const yearMarkers = {
+  1900:[7,17,17],1901:[10,16,18],1902:[13,15,13],1903:[16,14,11],1904:[18,12,8],1905:[21,11,6],
+  1906:[1,10,4],1907:[4,9,2],1908:[5,7,32],1909:[9,6,30],1910:[12,5,28],1911:[15,4,26],
+  1912:[17,2,23],1913:[20,1,21],1914:[0,0,19],1915:[3,27,17],1916:[5,25,14],1917:[8,24,12],
+  1918:[11,23,10],1919:[14,22,8],1920:[16,20,5],1921:[19,19,3],1922:[22,18,1],1923:[2,17,32],
+  1924:[4,15,29],1925:[7,14,27],1926:[10,13,25],1927:[13,12,23],1928:[15,10,20],1929:[18,9,18],
+  1930:[21,8,16],1931:[1,7,14],1932:[3,5,11],1933:[6,4,9],1934:[9,3,7],1935:[12,2,5],
+  1936:[14,0,2],1937:[17,27,0],1938:[20,26,31],1939:[0,25,29],1940:[2,23,26],1941:[5,22,24],
+  1942:[8,21,22],1943:[11,20,20],1944:[13,18,17],1945:[16,17,15],1946:[19,16,13],1947:[22,15,11],
+  1948:[1,13,8],1949:[4,12,6],1950:[7,11,4],1951:[10,10,2],1952:[12,8,32],1953:[15,7,30],
+  1954:[18,6,28],1955:[21,5,26],1956:[0,3,23],1957:[3,2,21],1958:[6,1,19],1959:[9,0,17],
+  1960:[11,26,14],1961:[14,25,12],1962:[17,24,10],1963:[20,23,8],1964:[22,21,5],1965:[2,20,3],
+  1966:[5,19,1],1967:[8,18,32],1968:[10,16,29],1969:[13,15,27],1970:[16,14,25],1971:[19,13,23],
+  1972:[21,11,20],1973:[1,10,18],1974:[4,9,16],1975:[7,8,14],1976:[9,6,11],1977:[12,5,9],
+  1978:[15,4,7],1979:[18,3,5],1980:[20,1,2],1981:[0,0,0],1982:[3,27,31],1983:[6,26,29],
+  1984:[8,24,26],1985:[11,23,24],1986:[14,22,22],1987:[17,21,20],1988:[19,19,17],1989:[22,18,15],
+  1990:[2,17,13],1991:[5,16,11],1992:[7,14,8],1993:[10,13,6],1994:[13,12,4],1995:[16,11,2],
+  1996:[18,9,32],1997:[21,8,30],1998:[1,7,28],1999:[4,6,26],2000:[6,4,23],2001:[9,3,21],
+  2002:[12,2,19],2003:[15,1,17],2004:[17,27,14],2005:[20,26,12],2006:[0,25,10],2007:[3,24,8],
+  2008:[5,22,5],2009:[8,21,3],2010:[11,20,1],2011:[14,19,32],2012:[16,17,29],2013:[19,16,27],
+  2014:[22,15,25],2015:[2,14,23],2016:[4,12,20],2017:[7,11,18],2018:[10,10,16],2019:[13,9,14],
+  2020:[15,7,11],2021:[18,6,9],2022:[21,5,7],2023:[1,4,5],2024:[3,2,2],2025:[6,1,0],2026:[9,0,31]
+};
+
+/* Таблица 2. Маркеры месяца рождения; для января в високосный год — строка «1 ВГ» */
+const monthMarkers = {
+  1:[12,26,4],  2:[7,26,9],  3:[22,23,11], 4:[15,21,14], 5:[7,18,16],  6:[0,16,19],
+  7:[15,13,21], 8:[7,10,23], 9:[0,8,26],  10:[15,5,28], 11:[8,3,31], 12:[0,0,0]
+};
+const januaryLeap = [13,27,5]; /* январь високосного года */
+
+/* Базовые числа: физический / эмоциональный / интеллектуальный столбики */
+const BASES = [23, 28, 33];
+const CONTOUR_KEYS = ['ph', 'em', 'in'];
+
+/* Таблица 3. Значения контуров → проценты ёмкости чакр */
+const contourTable = {
+  1:{ph:[33,55],em:[69,95],in:[64,35]},
+  2:{ph:[55,72],em:[75,27],in:[21,65]},
+  3:{ph:[15,65],em:[31,45],in:[21,65]},
+  4:{ph:[50,72],em:[62,77],in:[93,82]},
+  5:{ph:[30,41],em:[50,59],in:[43,41]},
+  6:{ph:[75,21],em:[44,68],in:[0,99]},
+  7:{ph:[45,72],em:[12,45],in:[57,88]},
+  8:{ph:[60,22],em:[6,23],in:[7,41]},
+  9:{ph:[35,28],em:[81,54],in:[29,35]},
+  10:{ph:[35,49],em:[25,77],in:[86,35]},
+  11:{ph:[95,22],em:[18,50],in:[29,82]},
+  12:{ph:[30,99],em:[44,59],in:[86,41]},
+  13:{ph:[40,61],em:[25,68],in:[14,71]},
+  14:{ph:[20,55],em:[50,77],in:[50,59]},
+  15:{ph:[40,28],em:[50,99],in:[78,65]},
+  16:{ph:[90,21],em:[50,36],in:[93,24]},
+  17:{ph:[50,83],em:[50,41],in:[84,71]},
+  18:{ph:[10,45],em:[31,14],in:[29,41]},
+  19:{ph:[99,55],em:[99,54],in:[26,71]},
+  20:{ph:[30,52],em:[44,32],in:[99,82]},
+  21:{ph:[20,79],em:[62,41],in:[7,76]},
+  22:{ph:[80,63],em:[25,18],in:[14,35]},
+  23:{ph:[25,51],em:[69,59],in:[50,65]},
+  24:{em:[56,41],in:[26,18]},
+  25:{em:[44,68],in:[29,88]},
+  26:{em:[37,41],in:[93,59]},
+  27:{em:[56,73],in:[57,82]},
+  28:{em:[44,73],in:[29,29]},
+  29:{in:[29,88]},
+  30:{in:[71,47]},
+  31:{in:[7,35]},
+  32:{in:[64,59]},
+  33:{in:[29,82]}
+};
+
+/* ═══════════ СПРАВОЧНИКИ — бизнес-язык ═══════════ */
+
+const CHAKRAS = [
+  { name:'Муладхара',  role:'опора: исполнение, ресурсы, дисциплина', color:'#C34A42',
+    lead:'Ведущая Муладхара — «дорогу осилит идущий»: действует, пока другие обсуждают. В стрессе скажет: «давайте что-то делать».' },
+  { name:'Свадхистана',role:'связи: клиенты, отношения, харизма',     color:'#CE7B3A',
+    lead:'Ведущая Свадхистана — магнетизм и энергия на связь: клиенты и ресурсы приходят через отношения.' },
+  { name:'Манипура',   role:'воля: результат, деньги, статус',       color:'#D4AF37',
+    lead:'Ведущая Манипура — чакра политиков и бизнесменов: амбиции, статус, мотивация ростом.' },
+  { name:'Анахата',    role:'доверие: команда, лояльность, атмосфера', color:'#4E9B6E',
+    lead:'Ведущая Анахата — болеет за людей: удерживает команду, но может «спасать» в ущерб задаче.' },
+  { name:'Вишуддха',   role:'слово: переговоры, экспертиза, публичность', color:'#4E8F9E',
+    lead:'Ведущая Вишуддха — договорится с кем угодно и о чём угодно. В стрессе скажет: «надо поговорить».' },
+  { name:'Аджна',      role:'стратегия: анализ, интуиция, видение',  color:'#5A6FB5',
+    lead:'Ведущая Аджна — в стрессе скажет: «дайте подумать». Видит решение раньше, чем оно стало очевидным.' }
+];
+
+const DESTINY = {
+  1:{ title:'Лидер-Стратег', sub:'воля и инициатива',
+      strength:'быстрые решения, запуск нового, харизма',
+      watch:'давит скоростью — заранее договаривайтесь о зонах влияния' },
+  2:{ title:'Дипломат', sub:'переговоры и связи',
+      strength:'строит отношения, сглаживает конфликты, держит клиентов',
+      watch:'согласие любой ценой — решения могут зависать' },
+  3:{ title:'Коммуникатор', sub:'идеи и публичность',
+      strength:'продаёт идею, ведёт аудиторию, создаёт тренды',
+      watch:'много стартов — нужен фокус и доведение до результата' },
+  4:{ title:'Систематизатор', sub:'процессы и порядок',
+      strength:'строит процессы на годы, надёжен, держит качество',
+      watch:'сопротивляется переменам — вводите изменения постепенно' },
+  5:{ title:'Исследователь', sub:'новое и продажи',
+      strength:'талант продаж, новые рынки, завершает чужие проекты',
+      watch:'не сидит на месте — нужны вызов и свобода в рамках целей' },
+  6:{ title:'Хранитель команды', sub:'лояльность и забота',
+      strength:'склеивает коллектив, держит атмосферу и стандарты',
+      watch:'берёт чужое на себя — следите за нагрузкой' },
+  7:{ title:'Аналитик', sub:'данные и глубина',
+      strength:'проверяет решения цифрами, видит риски до бюджета',
+      watch:'паралич анализа — обязателен дедлайн на решение' },
+  8:{ title:'Архитектор результата', sub:'деньги и масштаб',
+      strength:'держит P&L, доводит до цифры, масштабирует',
+      watch:'люди как ресурс — балансируйте KPI и человечность' },
+  9:{ title:'Визионер', sub:'миссия и вдохновение',
+      strength:'задаёт смысл и направление, вдохновляет на дистанции',
+      watch:'в стороне от операционки — нужна сильная исполнительская пара' }
+};
+
+const TASKS = {
+  1:'Запустить проект, который ждёт разрешения',
+  2:'Ключевое партнёрство вместо игры в одиночку',
+  3:'Упаковать экспертизу в продукт и публичность',
+  4:'Навести порядок в процессах и финансах',
+  5:'Освоить новое направление и отпустить старое',
+  6:'Собрать и удержать ядро команды',
+  7:'Глубокая аналитика, методология, обучение',
+  8:'Масштабировать выручку и влияние',
+  9:'Завершить большой цикл, передать смыслы'
+};
+
+const CONFLICTS = [
+  { pair:[1,2], title:'Скорость против согласия',   text:'Единица продавливает решение сегодня, двойка ищет вариант, удобный всем. Без протокола «кто решает» — копится взаимное раздражение.' },
+  { pair:[1,8], title:'Два центра власти',          text:'Оба привыкли иметь финальное слово. Разделите зоны влияния письменно — иначе борьба за контроль.' },
+  { pair:[3,7], title:'Интуиция против данных',     text:'Тройка продаёт идею образом и сразу, семёрка требует проверки цифрами. Договоритесь заранее, каких данных «достаточно».' },
+  { pair:[4,6], title:'Регламент против людей',     text:'Четвёрке важен процесс, шестёрке — самочувствие людей внутри процесса. Ищите метрики, где учтено и то и другое.' },
+  { pair:[5,9], title:'Свобода против миссии',      text:'Пятёрка ищет новое ради движения, девятка — ради смысла. Сверяйте векторы хотя бы раз в квартал.' },
+  { pair:[2,7], title:'Отношения против аргументов',text:'Двойка решает через контакт и доверие, семёрка — через логику. Главный риск — взаимное обесценивание на встречах.' },
+  { pair:[8,9], title:'Масштаб против смысла',      text:'Восьмёрка идёт в рост любой ценой, девятка спрашивает «зачем». Это скрытый спор о цене роста — вынесите его в стратегию.' }
+];
+
+/* Пример: две даты */
+const DEMO = [
+  { name:'CFO', d:4, m:3,  y:1987 },
+  { name:'CTO', d:7, m:11, y:1978 }
+];
+
+const MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MAX_MEMBERS = 5;
+
+/* ═══════════ ИКОНКИ ═══════════ */
+
+const ICON_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9.5v5" stroke-linecap="round"/><circle cx="12" cy="17.4" r=".6" fill="currentColor" stroke="none"/></svg>';
+const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+const ICON_CHEV  = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const ICON_X     = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ═══════════ УТИЛИТЫ ═══════════ */
+
+const $ = s => document.querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digitsSum = str => str.split('').reduce((a, c) => a + (+c || 0), 0);
+const daysInMonth = (m, y) => new Date(y, m, 0).getDate();
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const shortName = n => (String(n).split(/[·,]/)[0] || n).trim();
+
+function plural(n, one, few, many){
+  const d10 = n % 10, d100 = n % 100;
+  if (d10 === 1 && d100 !== 11) return one;
+  if (d10 >= 2 && d10 <= 4 && (d100 < 10 || d100 >= 20)) return few;
+  return many;
+}
+
+function reduceTrace(str){
+  let s = digitsSum(str);
+  const parts = [str.split('').join('+') + ' = ' + s];
+  while (s > 9){
+    const t = digitsSum(String(s));
+    parts.push(String(s).split('').join('+') + ' = ' + t);
+    s = t;
+  }
+  return { value: s, trace: parts.join(' → ') };
+}
+
+function traceHtml(trace){
+  const parts = trace.split(' → ');
+  return parts.map((p, k) => k === parts.length - 1 ? '<b>' + esc(p) + '</b>' : esc(p)).join(' → ');
+}
+
+/* ═══════════ РАСЧЁТЫ ═══════════ */
+
+/* Число судьбы: все цифры даты, свёрнутые до 1–9 */
+function destinyOf(d, m, y){ return reduceTrace(pad2(d) + pad2(m) + y); }
+
+/* Задача 2026: цифры дня + месяца + 2026 */
+function taskOf(d, m){ return reduceTrace(pad2(d) + pad2(m) + '2026'); }
+
+/* Ведущая чакра — расчёт скрыт, показывается только результат */
+function chakraOf(d, m, y){
+  const yMark = yearMarkers[y];
+  const mMark = (m === 1 && isLeap(y)) ? januaryLeap : monthMarkers[m];
+  const dayMark = daysInMonth(m, y) - d;
+
+  const contours = [0, 1, 2].map(i => {
+    let v = yMark[i] + mMark[i] + dayMark;
+    while (v > BASES[i]) v -= BASES[i];
+    return v;
+  });
+
+  const pcts = [null, null, null, null, null, null];
+  contours.forEach((c, i) => {
+    const row = c > 0 ? contourTable[c] : null;
+    const cell = row ? row[CONTOUR_KEYS[i]] : null;
+    if (cell){
+      pcts[i * 2]     = cell[0];
+      pcts[i * 2 + 1] = cell[1];
+    }
+  });
+
+  let lead = -1;
+  pcts.forEach((p, i) => { if (p !== null && (lead < 0 || p > pcts[lead])) lead = i; });
+
+  return { pcts: pcts, lead: lead };
+}
+
+function conflictsOf(rows){
+  const out = [];
+  for (let i = 0; i < rows.length; i++){
+    for (let j = i + 1; j < rows.length; j++){
+      const a = rows[i].destiny, b = rows[j].destiny;
+      const c = CONFLICTS.find(c => (c.pair[0] === a && c.pair[1] === b) || (c.pair[0] === b && c.pair[1] === a));
+      if (c) out.push({ c: c, a: rows[i], b: rows[j] });
+    }
+  }
+  return out;
+}
+
+/* ═══════════ ФОРМА: автопереход, вставка даты, Backspace ═══════════ */
+
+let members = [];
+
+['fDay', 'fMonth', 'fYear'].forEach(id => {
+  $('#' + id).addEventListener('input', function(){
+    const clean = this.value.replace(/\D/g, '');
+    if (clean !== this.value) this.value = clean;
+  });
+});
+
+[['fDay', 'fMonth'], ['fMonth', 'fYear']].forEach(pair => {
+  const a = $('#' + pair[0]), b = $('#' + pair[1]);
+  a.addEventListener('input', () => {
+    if (a.value.length >= +a.getAttribute('maxlength')) b.focus();
+  });
+});
+
+$('#fMonth').addEventListener('keydown', e => {
+  if (e.key === 'Backspace' && !$('#fMonth').value){ e.preventDefault(); $('#fDay').focus(); }
+});
+$('#fYear').addEventListener('keydown', e => {
+  if (e.key === 'Backspace' && !$('#fYear').value){ e.preventDefault(); $('#fMonth').focus(); }
+});
+
+['fDay', 'fMonth', 'fYear'].forEach(id => {
+  $('#' + id).addEventListener('paste', e => {
+    const text = ((e.clipboardData || window.clipboardData).getData('text') || '').trim();
+    const m = text.match(/^(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{4})$/);
+    if (!m) return;
+    e.preventDefault();
+    $('#fDay').value = m[1];
+    $('#fMonth').value = m[2];
+    $('#fYear').value = m[3];
+    $('#fYear').focus();
+  });
+});
+
+$('#addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#fName').value.trim();
+  const dv = $('#fDay').value.trim();
+  const mv = $('#fMonth').value.trim();
+  const yv = $('#fYear').value.trim();
+
+  if (!name) return toast('Укажите имя или роль участника');
+  if (!/^\d{1,2}$/.test(dv) || !/^\d{1,2}$/.test(mv) || !/^\d{4}$/.test(yv))
+    return toast('Введите дату: день и месяц — 1–2 цифры, год — 4 цифры');
+  const d = +dv, m = +mv, y = +yv;
+  if (y < 1900 || y > 2026) return toast('Год — от 1900 до 2026');
+  if (m < 1 || m > 12) return toast('Месяц — от 1 до 12');
+  const dim = daysInMonth(m, y);
+  if (d < 1 || d > dim) return toast('Такой даты нет: в ' + MONTHS[m - 1] + ' ' + y + ' — ' + dim + ' ' + plural(dim, 'день', 'дня', 'дней'));
+  if (members.length >= MAX_MEMBERS)
+    return toast('Демо рассчитывает до ' + MAX_MEMBERS + ' участников. Полный портрет всей команды — в личном разборе: t.me/YZagumennova');
+
+  members.push({ name: name, d: d, m: m, y: y });
+  $('#fName').value = ''; $('#fDay').value = ''; $('#fMonth').value = ''; $('#fYear').value = '';
+  renderMembers();
+  if (members.length === MAX_MEMBERS) toast('Пятый участник — предел демо-версии');
+  $('#fName').focus();
+});
+
+function renderMembers(){
+  const box = $('#membersList');
+  $('#memCount').textContent = members.length;
+  $('#clearBtn').hidden = members.length === 0;
+  if (!members.length){
+    box.innerHTML = '<div class="empty">Пока никого. Добавьте участников вручную или заполните примером.</div>';
+    return;
+  }
+  box.innerHTML = members.map((m, i) => {
+    const dest = destinyOf(m.d, m.m, m.y).value;
+    const task = taskOf(m.d, m.m).value;
+    const ch = chakraOf(m.d, m.m, m.y);
+    const leadTag = ch.lead >= 0
+      ? '<span class="mtag lead"><i style="background:' + CHAKRAS[ch.lead].color + '"></i>' + CHAKRAS[ch.lead].name + ' ' + ch.pcts[ch.lead] + '%</span>'
+      : '<span class="mtag">чакра —</span>';
+    return '<div class="member-row">' +
+      '<span class="num">' + dest + '</span>' +
+      '<div class="info">' +
+        '<div class="nm">' + esc(m.name) + '</div>' +
+        '<div class="dt">' + pad2(m.d) + '.' + pad2(m.m) + '.' + m.y + '</div>' +
+        '<div class="mtags">' +
+          '<span class="mtag">Типология ' + dest + ' · ' + DESTINY[dest].title + '</span>' +
+          leadTag +
+          '<span class="mtag">Задача 2026 · №' + task + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<button class="rm" type="button" data-i="' + i + '" aria-label="Удалить участника">' + ICON_X + '</button>' +
+    '</div>';
+  }).join('');
+}
+
+$('#membersList').addEventListener('click', e => {
+  const btn = e.target.closest('.rm');
+  if (!btn) return;
+  members.splice(+btn.dataset.i, 1);
+  renderMembers();
+});
+
+$('#demoBtn').addEventListener('click', () => {
+  members = DEMO.map(m => ({ name: m.name, d: m.d, m: m.m, y: m.y }));
+  renderMembers();
+  build();
+});
+
+$('#clearBtn').addEventListener('click', () => {
+  members = [];
+  renderMembers();
+  $('#result').hidden = true;
+  $('#confBadge').hidden = true;
+  $('#buildBtn').textContent = 'Сформировать портрет';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+$('#buildBtn').addEventListener('click', build);
+
+/* ═══════════ ПОСТРОЕНИЕ ПОРТРЕТА ═══════════ */
+
+function build(){
+  if (members.length < 2) return toast('Для портрета команды нужно минимум два участника');
+
+  const rows = members.map(m => {
+    const dest = destinyOf(m.d, m.m, m.y);
+    const task = taskOf(m.d, m.m);
+    return Object.assign({}, m, {
+      destiny: dest.value, destTrace: dest.trace,
+      task: task.value, taskTrace: task.trace
+    }, chakraOf(m.d, m.m, m.y));
+  });
+  const conf = conflictsOf(rows);
+
+  renderTable(rows, conf);
+  renderCompat(rows, conf);
+
+  /* счётчик конфликтов: пары «каждый с каждым», n участников → n·(n−1)/2 пар */
+  const total = rows.length * (rows.length - 1) / 2;
+  const badge = $('#confBadge');
+  badge.hidden = false;
+  if (conf.length){
+    badge.className = 'conf-badge';
+    badge.innerHTML = ICON_ALERT + '<span>Проверено ' + total + ' ' + plural(total, 'пара', 'пары', 'пар') +
+      ' (каждый с каждым) — ' + conf.length + ' ' + plural(conf.length, 'напряжённая', 'напряжённые', 'напряжённых') +
+      '. Разбор ниже</span>';
+  } else {
+    badge.className = 'conf-badge ok';
+    badge.innerHTML = ICON_CHECK + '<span>Проверено ' + total + ' ' + plural(total, 'пара', 'пары', 'пар') +
+      ' (каждый с каждым) — конфликтных нет</span>';
+  }
+
+  $('#result').hidden = false;
+  $('#buildBtn').textContent = 'Пересобрать портрет';
+  setTimeout(() => { $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+}
+
+function renderTable(rows, conf){
+  $('#tbody').innerHTML = rows.map((r, i) => rowTpl(r, i, conf)).join('');
+  $('#tbody').onclick = e => {
+    const tr = e.target.closest('tr.mrow');
+    if (!tr) return;
+    const d = document.querySelector('tr.drow[data-i="' + tr.dataset.i + '"]');
+    if (!d) return;
+    const open = d.classList.toggle('open');
+    tr.classList.toggle('open', open);
+  };
+}
+
+function rowTpl(r, i, conf){
+  const myConf = conf.filter(cf => cf.a === r || cf.b === r);
+  const flag = myConf.length ? '<i class="cflag" title="Есть напряжённая пара"></i>' : '';
+  const leadCh = r.lead >= 0 ? CHAKRAS[r.lead] : null;
+
+  const chakraCell = leadCh
+    ? '<div class="cell-chakra"><span class="ch-dot" style="background:' + leadCh.color + '"></span>' +
+      '<div><div class="ch-name">' + leadCh.name + ' · <span class="chpct">' + r.pcts[r.lead] + '%</span></div>' +
+      '<div class="cell-sub">' + leadCh.role + '</div></div></div>'
+    : '<span class="cell-sub">—</span>';
+
+  const biz = '<div class="biz">' +
+    '<p><span class="biz-k">Сила</span>' + DESTINY[r.destiny].strength + '</p>' +
+    '<p><span class="biz-k">Зона внимания</span>' + DESTINY[r.destiny].watch + '</p>' +
+    '</div>';
+
+  const leadLine = leadCh
+    ? '<div class="leadline"><i class="cd" style="background:' + leadCh.color + '"></i><span>' + leadCh.lead + '</span></div>'
+    : '';
+
+  const confLine = myConf.length
+    ? '<div class="d-conf">' + ICON_ALERT + '<span>Напряжённые пары: ' + myConf.map(cf => {
+        const other = cf.a === r ? cf.b : cf.a;
+        return 'с ' + esc(shortName(other.name)) + ' — ' + cf.c.pair[0] + '×' + cf.c.pair[1] + ' («' + cf.c.title + '»)';
+      }).join('; ') + '</span></div>'
+    : '';
+
+  return '<tr class="mrow" data-i="' + i + '" style="--i:' + i + '">' +
+    '<td data-label="Роль"><div class="cell-role"><div>' +
+      '<span class="row-idx">' + pad2(i + 1) + '</span>' +
+      '<span class="role-name">' + esc(r.name) + flag + '</span>' +
+      '<div class="role-date">' + pad2(r.d) + '.' + pad2(r.m) + '.' + r.y + '</div>' +
+    '</div>' + ICON_CHEV + '</div></td>' +
+    '<td data-label="Типология"><div class="cell-typo"><span class="typo-num">' + r.destiny + '</span>' +
+      '<div><div class="typo-name">' + DESTINY[r.destiny].title + '</div>' +
+      '<div class="cell-sub">' + DESTINY[r.destiny].sub + '</div></div></div></td>' +
+    '<td data-label="Ведущая чакра">' + chakraCell + '</td>' +
+    '<td data-label="Задача 2026"><div class="cell-task">' + TASKS[r.task] + '</div></td>' +
+  '</tr>' +
+  '<tr class="drow" data-i="' + i + '"><td colspan="4">' +
+    '<div class="d-label">Досье · ' + esc(r.name) + '</div>' +
+    '<p class="d-calc">Число судьбы: ' + traceHtml(r.destTrace) + '</p>' +
+    '<p class="d-calc">Задача 2026: ' + traceHtml(r.taskTrace) + '</p>' +
+    biz + leadLine + confLine +
+  '</td></tr>';
+}
+
+/* ═══════════ СОВМЕСТИМОСТЬ ═══════════ */
+
+function renderCompat(rows, conf){
+  const box = $('#compat');
+  const total = rows.length * (rows.length - 1) / 2;
+  if (!conf.length){
+    box.innerHTML = '<div class="compat-ok">' + ICON_CHECK +
+      '<div><b>Явных конфликтных пар нет.</b> Парные синергии, деньги команды и периоды роста — в полном разборе.</div></div>';
+    return;
+  }
+  box.innerHTML =
+    '<div class="cf-count">Каждый с каждым: проверено ' + total + ' ' + plural(total, 'пара', 'пары', 'пар') +
+    ' · напряжённых — <b>' + conf.length + '</b></div>' +
+    conf.map(cf =>
+      '<div class="cf-row"><span class="cf-ico">' + ICON_ALERT + '</span>' +
+      '<div class="cf-body"><div class="cf-pair">' + esc(cf.a.name) + ' × ' + esc(cf.b.name) + '</div>' +
+      '<div class="cf-title">' + cf.c.title + '</div>' +
+      '<p class="cf-text">' + cf.c.text + '</p></div>' +
+      '<span class="cf-badge">' + cf.a.destiny + ' × ' + cf.b.destiny + '</span></div>'
+    ).join('') +
+    '<div class="cf-verdict">Это не приговор, а карта внимания на 2026 год. Что делать с каждой парой — ' +
+    '<a href="https://t.me/YZagumennova" target="_blank" rel="noopener">разбираем в полном разборе</a>.</div>';
+}
+
+/* ═══════════ ТОСТ / TELEGRAM ═══════════ */
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
+}
+
+try {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.ready){ tg.ready(); if (tg.expand) tg.expand(); }
+} catch (err) { /* вне Telegram работаем как обычная страница */ }
+
+/* CTA: внутри Telegram открываем нативно, в любом браузере — обычная ссылка */
+$('#ctaBtn').addEventListener('click', e => {
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && tg.platform && tg.platform !== 'unknown' && tg.openLink){
+      e.preventDefault();
+      tg.openLink('https://t.me/YZagumennova');
+    }
+  } catch (err) { /* ссылка откроется обычным способом */ }
+});
+
+/* ═══════════ СТАРТ ═══════════ */
+
+renderMembers();
+
+/* Самопроверка контрольных дат (только консоль, в интерфейсе расчёт скрыт) */
+(function selfTest(){
+  try {
+    const c1 = chakraOf(4, 3, 1987);
+    if (!(destinyOf(4, 3, 1987).value === 5 && taskOf(4, 3).value === 8)) throw new Error('04.03.1987');
+    if (!(c1.lead === 3 && c1.pcts[3] === 99)) throw new Error('04.03.1987 чакра');
+
+    const c2 = chakraOf(7, 11, 1978);
+    if (!(destinyOf(7, 11, 1978).value === 7 && taskOf(7, 11).value === 1)) throw new Error('07.11.1978');
+    if (!(c2.lead === 2 && c2.pcts[2] === 75)) throw new Error('07.11.1978 чакра');
+
+    const c3 = chakraOf(25, 4, 1971);
+    if (!(destinyOf(25, 4, 1971).value === 2 && c3.lead === 0 && c3.pcts[0] === 90)) throw new Error('25.04.1971');
+
+    const c4 = chakraOf(5, 1, 1976);
+    if (!(destinyOf(5, 1, 1976).value === 2 && c4.lead === 1 && c4.pcts[1] === 72)) throw new Error('05.01.1976');
+
+    console.log('Самопроверка пройдена');
+  } catch (e) {
+    console.error('САМОПРОВЕРКА ПРОВАЛЕНА: ' + e.message);
+  }
+})();
+</script>
+
+
+			
+		
+</body></html>
